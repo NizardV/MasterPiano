@@ -16,3 +16,7 @@ Ouvrir `index.html` dans un navigateur. Aucune installation ni compilation.
 Un seul fichier HTML, CSS et JavaScript, sans dépendance de code. Les portées sont générées en SVG,
 le son est synthétisé avec Web Audio, la hauteur des notes au micro est estimée par une méthode de type YIN.
 Les polices viennent de Google Fonts. La progression est conservée dans le navigateur.
+
+## Licence
+
+[MIT](LICENSE)
