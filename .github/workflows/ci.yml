@@ -13,8 +13,20 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: masterpiano
+          POSTGRES_PASSWORD: masterpiano-dev
+          POSTGRES_DB: masterpiano
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U masterpiano" --health-interval 2s --health-retries 20
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: api/global.json
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -23,6 +35,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: dotnet test api/MasterPiano.Api.Tests
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:e2e
       # Le site mis en ligne est exactement celui qui vient d'être testé.
@@ -33,9 +46,45 @@ jobs:
           path: dist
           retention-days: 7
 
-  deploy:
-    if: github.ref == 'refs/heads/main'
+  # Inactif tant que la variable API_ENABLED du dépôt ne vaut pas « true ».
+  api:
+    if: github.ref == 'refs/heads/main' && vars.API_ENABLED == 'true'
     needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: deploy-api
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Construire et publier l'image
+        id: image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ghcr.io/nizardv/masterpiano-api
+        run: |
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx build --push --provenance=false --metadata-file meta.json \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            -t "$IMAGE:$GITHUB_SHA" api
+          echo "digest=$(jq -r '."containerimage.digest"' meta.json)" >> "$GITHUB_OUTPUT"
+      - name: Mettre à jour le serveur
+        env:
+          VPS: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts)
+          printf '%s' "$TOKEN" | ssh -i ~/.ssh/id_deploy "$VPS" "api $DIGEST"
+
+  # Après le serveur de comptes : le site ne demande jamais ce que le serveur ne connaît pas encore.
+  deploy:
+    if: github.ref == 'refs/heads/main' && !cancelled() && needs.test.result == 'success' && needs.api.result != 'failure'
+    needs: [test, api]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency: deploy

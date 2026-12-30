@@ -1,0 +1,5 @@
+**/bin
+**/obj
+**/mails
+**/appsettings.Development.json
+MasterPiano.Api.Tests

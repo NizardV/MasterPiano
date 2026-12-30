@@ -1,0 +1,17 @@
+# Base de développement et de test. L'application en ligne utilise deploy/compose.prod.yaml.
+services:
+  db:
+    image: postgres:17-alpine
+    # Données jetables : inutile d’attendre le disque, les tests vont plus vite.
+    command: postgres -c fsync=off -c full_page_writes=off
+    environment:
+      POSTGRES_USER: masterpiano
+      POSTGRES_PASSWORD: masterpiano-dev
+      POSTGRES_DB: masterpiano
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U masterpiano"]
+      interval: 2s
+      timeout: 3s
+      retries: 20

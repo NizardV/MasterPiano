@@ -1,0 +1,65 @@
+# Serveur de comptes en ligne. Installé dans ~/masterpiano sur le serveur, voir README.
+name: masterpiano-prod
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: masterpiano
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à renseigner dans .env}
+      POSTGRES_DB: masterpiano
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U masterpiano -d masterpiano"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    image: ${MASTERPIANO_IMAGE:?écrit par masterpiano-deploy dans image.env}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      AllowedHosts: piano.nizard.dev;127.0.0.1
+      ConnectionStrings__Default: Host=db;Database=masterpiano;Username=masterpiano;Password=${POSTGRES_PASSWORD}
+      Mail__Host: ${MAIL_HOST:-}
+      Mail__User: ${MAIL_USER:-}
+      Mail__Password: ${MAIL_PASSWORD:-}
+      Mail__From: ${MAIL_FROM:-}
+      Vigil__ClientId: ${VIGIL_CLIENT_ID:-}
+      Vigil__ClientSecret: ${VIGIL_CLIENT_SECRET:-}
+      Vigil__OwnerEmail: ${VIGIL_OWNER_EMAIL:-}
+    volumes:
+      - api-keys:/keys
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    # Joignable seulement depuis le serveur : c'est nginx qui l'expose en HTTPS.
+    ports:
+      - "127.0.0.1:8091:8080"
+
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: masterpiano
+      PGDATABASE: masterpiano
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "/backup.sh"]
+
+volumes:
+  db-data:
+  api-keys:
