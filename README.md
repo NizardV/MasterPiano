@@ -13,7 +13,7 @@ Ouvrir `index.html` dans un navigateur. Aucune installation ni compilation.
 
 ## Mettre en ligne
 
-L'application est un fichier statique servi par nginx, avec la configuration de `deploy/nginx.conf`.
+L'application est un site statique servi par nginx, en ligne sur https://piano.nizard.dev, avec la configuration de `deploy/nginx.conf`.
 Pour envoyer une nouvelle version sur le serveur (alias SSH `vps`) :
 
 ```powershell
@@ -24,10 +24,10 @@ Le micro et le MIDI exigent le HTTPS.
 
 ## Technique
 
-Un seul fichier HTML, CSS et JavaScript, sans dépendance de code. Les portées sont générées en SVG,
+HTML, CSS et JavaScript sans dépendance ni compilation. Les portées sont générées en SVG,
 le son est synthétisé avec Web Audio, la hauteur des notes au micro est estimée par une méthode de type YIN.
-Les polices viennent de Google Fonts. La progression est conservée dans le navigateur.
+Les polices (Bodoni Moda, Figtree, Noto Music, licence OFL) sont incluses dans `fonts/`. La progression est conservée dans le navigateur.
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE) pour le code. Les polices gardent leur licence OFL, jointe dans `fonts/`.
