@@ -1,1 +1,2 @@
 *.woff2 binary
+*.sh text eol=lf
