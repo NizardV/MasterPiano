@@ -15,6 +15,11 @@ export function createStore<T>(initial: T) {
       value = next
       listeners.forEach((listener) => listener())
     },
-    use: () => useSyncExternalStore(subscribe, get),
+    use: () => useSyncExternalStore(subscribe, get, get),
+    /** Ne redessine le composant que si la valeur choisie change. */
+    useSelected<S>(select: (state: T) => S) {
+      const selected = () => select(value)
+      return useSyncExternalStore(subscribe, selected, selected)
+    },
   }
 }

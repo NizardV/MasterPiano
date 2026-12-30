@@ -18,11 +18,14 @@ export function ExercisePage({ id }: { id: ExerciseId }) {
       <a href="#exercices">Exercices</a>
       <div className="row exercise-title">
         <h2>{title}</h2>
-        <select aria-label="Niveau" value={level} onChange={(event) => changeLevel(Number(event.target.value))}>
-          {levels.map((name, i) => (
-            <option key={name} value={i}>{name}</option>
-          ))}
-        </select>
+      </div>
+      <div className="levels" role="radiogroup" aria-label="Niveau">
+        {levels.map((name, i) => (
+          <label key={name}>
+            <input type="radio" name="level" checked={i === level} onChange={() => changeLevel(i)} />
+            {name}
+          </label>
+        ))}
       </div>
       {id === 'rythme' ? (
         <Rhythm key={key} level={level} />

@@ -1,4 +1,5 @@
-import { Fragment, createElement, memo, type ReactElement, type SVGProps } from 'react'
+import { Fragment, createElement, memo, useEffect, useMemo, useRef, type ReactElement, type SVGProps } from 'react'
+import { usePlaybackTime } from '../audio/player'
 import { parseScore, type ScoreEvent } from '../music/notation'
 import { ACCIDENTALS, letterOf, staffIndex, type Note } from '../music/theory'
 
@@ -12,6 +13,13 @@ export type StaffProps = {
   time?: string
   /** Un mot par colonne ; « ~ » vaut une espace. */
   labels?: string
+}
+
+type PlaybackProps = {
+  /** Exemple plus long dont cette portée montre une partie, à partir de `from` noires. */
+  playedWithin?: { source: string; from: number }
+  /** Colore les notes après une réponse. */
+  verdict?: 'right' | 'wrong'
 }
 
 const STAVE_GAP = 90
@@ -32,7 +40,7 @@ const Dot = (props: SVGProps<SVGCircleElement>) => <circle r={2} fill="currentCo
 
 type BeamNote = { stemX: number; noteY: number; stemEnd: number; figure: number; triplet: boolean }
 
-function draw({ notes, clef = 'sol', keySignature = 0, time = '', labels }: StaffProps) {
+function draw({ notes, clef = 'sol', keySignature = 0, time = '', labels }: StaffProps, playing: number | null) {
   const voices = parseScore(notes)
   const grand = voices.length > 1
   const clefs: Clef[] = grand ? ['sol', 'fa'] : [clef]
@@ -159,6 +167,7 @@ function draw({ notes, clef = 'sol', keySignature = 0, time = '', labels }: Staf
       const ys = indexes.map((index) => yOf(stave, index))
       const highest = Math.min(...ys)
       const lowest = Math.max(...ys)
+      const sounding = playing !== null && event.time <= playing + 0.001 && playing < event.time + event.beats - 0.001
       const beamed = event.joined || beam.length > 0
       const stemDown = !beamed && (highest + lowest) / 2 < stave * STAVE_GAP + 20
 
@@ -173,6 +182,7 @@ function draw({ notes, clef = 'sol', keySignature = 0, time = '', labels }: Staf
         const hollow = event.figure < 3
         shapes.push(
           <ellipse
+            className={sounding ? 'note on' : 'note'}
             cx={cx}
             cy={cy}
             rx={6.6}
@@ -247,13 +257,31 @@ function draw({ notes, clef = 'sol', keySignature = 0, time = '', labels }: Staf
     )
   }
   const left = grand ? -14 : 0
-  return { shapes, viewBox: [left, top, width + 4 - left, bottom - top] }
+  return { shapes, columns, viewBox: [left, top, width + 4 - left, bottom - top] }
 }
 
-export const Staff = memo(function Staff(props: StaffProps) {
-  const { shapes, viewBox } = draw(props)
+export const Staff = memo(function Staff({ playedWithin, verdict, ...props }: StaffProps & PlaybackProps) {
+  const { notes, clef, keySignature, time, labels } = props
+  const played = usePlaybackTime(playedWithin?.source ?? notes)
+  const playing = played === null ? null : played - (playedWithin?.from ?? 0)
+  const { shapes, columns, viewBox } = useMemo(
+    () => draw({ notes, clef, keySignature, time, labels }, playing),
+    [notes, clef, keySignature, time, labels, playing],
+  )
+
+  // Une portée plus large que l'écran défile pour garder la note jouée visible.
+  const svg = useRef<SVGSVGElement>(null)
+  const column = playing === null ? undefined : columns.get(playing)
+  useEffect(() => {
+    const box = svg.current?.closest('.scroll')
+    if (!box || column === undefined || box.scrollWidth <= box.clientWidth) return
+    box.scrollTo({ left: column * SCALE - box.clientWidth / 2, behavior: 'smooth' })
+  }, [column])
+
   return (
     <svg
+      ref={svg}
+      className={verdict}
       viewBox={viewBox.join(' ')}
       width={viewBox[2] * SCALE}
       height={viewBox[3] * SCALE}

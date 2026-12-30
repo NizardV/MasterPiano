@@ -1,8 +1,14 @@
 import { parseScore } from '../music/notation'
 import { toMidi } from '../music/theory'
 import { light, mark } from '../state/keyboard'
+import { createStore } from '../state/store'
 
 type Sound = { gain: GainNode; oscillators: OscillatorNode[]; end: number }
+
+/** Exemple en cours de lecture et position atteinte, en noires : les portées le suivent. */
+const playback = createStore<{ source: string; time: number } | null>(null)
+export const usePlaybackTime = (source: string) =>
+  playback.useSelected((state) => (state?.source === source ? state.time : null))
 
 let context: AudioContext | undefined
 let output: GainNode
@@ -93,6 +99,7 @@ export function stop() {
   }
   sounds = []
   light([])
+  if (playback.get()) playback.set(null)
 }
 
 /** Joue un exemple et, sauf demande contraire, allume les touches. */
@@ -100,7 +107,13 @@ export function play(source: string, tempo = 84, showKeys = true) {
   stop()
   const start = audio().currentTime + 0.08
   const beat = 60 / tempo
-  for (const { events } of parseScore(source)) {
+  const voices = parseScore(source)
+  playback.set({ source, time: -1 })
+  for (const time of new Set(voices.flatMap(({ events }) => events.map((event) => event.time)))) {
+    later(() => playback.set({ source, time }), 80 + time * beat * 1000)
+  }
+  later(() => playback.set(null), 80 + Math.max(...voices.map(({ end }) => end)) * beat * 1000)
+  for (const { events } of voices) {
     for (const event of events) {
       for (const note of event.notes) {
         const midi = toMidi(note)

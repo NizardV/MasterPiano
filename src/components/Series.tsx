@@ -5,8 +5,11 @@ import { EXERCISES, type Question, type QuestionExerciseId } from '../exercises/
 import { pickWeighted } from '../exercises/random'
 import { parseScore } from '../music/notation'
 import { frenchName, pitchClass, spellKey, toMidi } from '../music/theory'
+import { buzz } from '../state/haptics'
 import { flash, light, mark } from '../state/keyboard'
 import { recordAnswer, weakItems } from '../state/progress'
+import { ListenButton } from './ListenButton'
+import { ScoreRing } from './ScoreRing'
 import { Staff } from './Staff'
 
 type Asked = { item: string; question: Question }
@@ -25,13 +28,16 @@ type SeriesProps = { id: QuestionExerciseId; level: number; onRestart: () => voi
 export function Series({ id, level, onRestart }: SeriesProps) {
   const length = EXERCISES[id].length ?? 10
   const [index, setIndex] = useState(0)
-  const [correct, setCorrect] = useState(0)
+  const [results, setResults] = useState<boolean[]>([])
   const [asked, setAsked] = useState(() => draw(id, level))
+
+  const correct = results.filter(Boolean).length
+  const streak = results.length - 1 - results.lastIndexOf(false)
 
   if (index >= length) {
     return (
-      <>
-        <p className="ask">{correct} sur {length}</p>
+      <div className="end">
+        <ScoreRing value={correct / length} label={`${correct} sur ${length}`} />
         <p>
           {correct === length
             ? 'Sans faute : passe au niveau suivant.'
@@ -43,7 +49,7 @@ export function Series({ id, level, onRestart }: SeriesProps) {
           <button type="button" className="btn main" onClick={onRestart}>Nouvelle série</button>
           <a className="btn" href="#exercices">Autres exercices</a>
         </div>
-      </>
+      </div>
     )
   }
 
@@ -57,14 +63,18 @@ export function Series({ id, level, onRestart }: SeriesProps) {
         aria-valuemax={length}
         aria-valuenow={index}
       >
-        <i style={{ width: `${(index / length) * 100}%` }} />
+        {Array.from({ length }, (_, i) => (
+          <i key={i} className={i < results.length ? (results[i] ? 'right' : 'wrong') : i === index ? 'now' : undefined} />
+        ))}
+        {streak > 2 && <b key={streak}>{streak} d’affilée</b>}
       </div>
       <QuestionCard
         key={index}
         question={asked.question}
         autoPlay={index > 0}
         onAnswer={(right) => {
-          if (right) setCorrect(correct + 1)
+          setResults([...results, right])
+          buzz(right)
           recordAnswer(id, right, asked.item)
         }}
         onNext={() => {
@@ -179,16 +189,16 @@ function QuestionCard({ question, autoPlay, onAnswer, onNext }: CardProps) {
       <p className="ask">{ask}</p>
       {staff && (
         <figure>
-          <div className="scroll"><Staff {...staff} /></div>
+          <div className="scroll"><Staff {...staff} verdict={result ?? undefined} /></div>
         </figure>
       )}
       {listen && (
         <p>
-          <button type="button" className="btn main" onClick={() => play(listen, 84, result !== null)}>Écouter</button>
+          <ListenButton source={listen} showKeys={result !== null} main />
         </p>
       )}
       {choices && (
-        <div className="opts">
+        <div className={choices.length > 6 ? 'opts many' : 'opts'}>
           {choices.map((choice) => (
             <button
               type="button"
@@ -205,7 +215,7 @@ function QuestionCard({ question, autoPlay, onAnswer, onNext }: CardProps) {
           ))}
         </div>
       )}
-      <p className="msg" aria-live="polite">
+      <p className={`msg ${result ?? ''}`} aria-live="polite">
         {result ? `${result === 'right' ? 'Exact. ' : 'Réponse : '}${explanation}` : hint}
       </p>
       <div className="row next">

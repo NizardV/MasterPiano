@@ -1,26 +1,27 @@
 import { useState } from 'react'
-import { play } from '../audio/player'
 import { exerciseTitle } from '../exercises/definitions'
 import { shuffle } from '../exercises/random'
 import { lessons, units } from '../lessons'
 import type { Figure as FigureData, Lesson as LessonData, QuizQuestion } from '../lessons/types'
 import { parseScore } from '../music/notation'
 import { toMidi } from '../music/theory'
+import { buzz } from '../state/haptics'
 import { center } from '../state/keyboard'
 import { isDone, setDone, useProgress } from '../state/progress'
+import { Icon } from './Icon'
+import { ListenButton } from './ListenButton'
 import { Staff } from './Staff'
 
 function Figure({ caption, tempo, ...staff }: FigureData) {
-  const listen = () => {
+  const showFirstNote = () => {
     const first = parseScore(staff.notes)[0].events.find((event) => event.notes.length)
     if (first) center(toMidi(first.notes[0]) + 4)
-    play(staff.notes, tempo)
   }
   return (
     <figure>
       <div className="scroll"><Staff {...staff} /></div>
       <figcaption>
-        <button type="button" className="btn" onClick={listen}>Écouter</button>
+        <ListenButton source={staff.notes} tempo={tempo} onPlay={showFirstNote} />
         <span>{caption}</span>
       </figcaption>
     </figure>
@@ -34,6 +35,7 @@ function Quiz({ question, answer, others, explanation, onSolved }: QuizQuestion 
   const choose = (choice: string) => {
     if (solved) return
     setTried([...tried, choice])
+    buzz(choice === answer)
     if (choice === answer) onSolved()
   }
   const className = (choice: string) => {
@@ -41,7 +43,7 @@ function Quiz({ question, answer, others, explanation, onSolved }: QuizQuestion 
     return choice === answer ? 'btn ok' : 'btn ko'
   }
   return (
-    <div className="q">
+    <div className={solved ? 'q solved' : 'q'}>
       <p>{question}</p>
       <div className="opts">
         {choices.map((choice) => (
@@ -89,7 +91,7 @@ export function Lesson({ lesson }: { lesson: LessonData }) {
         <Quiz key={question.question} {...question} onSolved={onSolved} />
       ))}
       <div className="row actions">
-        <button type="button" className="btn" onClick={() => setDone(lesson.id, !acquired)}>
+        <button type="button" className={acquired ? 'btn acquired' : 'btn'} onClick={() => setDone(lesson.id, !acquired)}>
           {acquired ? 'Leçon acquise (annuler)' : 'Marquer comme acquise'}
         </button>
         {lesson.exercise && (
@@ -98,7 +100,10 @@ export function Lesson({ lesson }: { lesson: LessonData }) {
           </a>
         )}
         {next ? (
-          <a className="btn main" href={`#${next.id}`}>Suite : {next.title}</a>
+          <a className="btn main" href={`#${next.id}`}>
+            Suite : {next.title}
+            <Icon name="arrow" />
+          </a>
         ) : (
           <a className="btn main" href="#exercices">Aller aux exercices</a>
         )}
