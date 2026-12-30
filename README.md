@@ -11,6 +11,17 @@ Application web en français pour apprendre la théorie musicale au piano.
 
 Ouvrir `index.html` dans un navigateur. Aucune installation ni compilation.
 
+## Mettre en ligne
+
+L'application est un fichier statique servi par nginx, avec la configuration de `deploy/nginx.conf`.
+Pour envoyer une nouvelle version sur le serveur (alias SSH `vps`) :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\deploy.ps1
+```
+
+Le micro et le MIDI exigent le HTTPS.
+
 ## Technique
 
 Un seul fichier HTML, CSS et JavaScript, sans dépendance de code. Les portées sont générées en SVG,

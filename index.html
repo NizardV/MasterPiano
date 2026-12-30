@@ -95,7 +95,7 @@ dialog{border:0;border-radius:6px;background:var(--bg);color:var(--ink);max-widt
 <dialog id="dlg" aria-labelledby="dlgt"><h2 id="dlgt">Jouer avec ton piano</h2>
 <p><strong>Piano acoustique ou numérique : micro.</strong> L'application reconnaît une note à la fois. Pour un accord, joue ses notes l'une après l'autre.</p>
 <div class="row"><button class="btn main" id="mic">Activer le micro</button></div><br>
-<p><strong>Piano numérique : câble USB (MIDI).</strong> C'est plus précis, et les accords sont reconnus. Le navigateur doit autoriser le MIDI : Chrome ou Edge, avec le fichier ouvert directement sur l'ordinateur.</p>
+<p><strong>Piano numérique : câble USB (MIDI).</strong> C'est plus précis, et les accords sont reconnus. Cela fonctionne dans Chrome ou Edge.</p>
 <div class="row"><button class="btn" id="midi">Connecter en MIDI</button></div>
 <p class="msg" id="cmsg" aria-live="polite"></p>
 <p>Sans piano, clique sur les touches ou utilise le clavier de l'ordinateur : Q S D F G H J K pour les blanches, Z E T Y U pour les noires (disposition AZERTY).</p>
@@ -212,7 +212,7 @@ function pitch(buf,sr){let r=0;for(const v of buf)r+=v*v;r=Math.sqrt(r/buf.lengt
 function listen(st){const src=ac.createMediaStreamSource(st),an=ac.createAnalyser();an.fftSize=4096;src.connect(an);const buf=new Float32Array(4096);let last=0,cnt=0,held=0,pr=0;
  const loop=()=>{if(stream!=st){src.disconnect();return}setTimeout(loop,45);if(ac.currentTime<quietUntil&&playing.length)return;an.getFloatTimeDomainData(buf);const[f,r]=pitch(buf,ac.sampleRate),m=f?Math.round(69+12*Math.log2(f/440)):0;
   if(r>pr*1.6&&r>.015)held=0;pr=r;if(!m){cnt=0;if(r<.008)held=0;return}cnt=m==last?cnt+1:1;last=m;if(cnt==2&&m!=held||cnt>2&&!held){held=m;note(m,false)}};loop()}
-$('#midi').onclick=async()=>{try{if(!navigator.requestMIDIAccess)throw 0;const a=await navigator.requestMIDIAccess(),bind=()=>{let n=[];a.inputs.forEach(i=>{n.push(i.name);i.onmidimessage=e=>{const[s,m,v]=e.data;if((s&240)==144&&v)note(m,false)}});cmsg(n.length?'Connecté : '+n.join(', '):'MIDI autorisé, mais aucun piano détecté. Branche-le et allume-le.');if(n.length)$('#connect').textContent='Piano connecté'};a.onstatechange=bind;bind()}catch{cmsg('Le MIDI n’est pas disponible dans cette page. Utilise le micro, ou ouvre le fichier de l’application dans Chrome ou Edge.')}};
+$('#midi').onclick=async()=>{try{if(!navigator.requestMIDIAccess)throw 0;const a=await navigator.requestMIDIAccess(),bind=()=>{let n=[];a.inputs.forEach(i=>{n.push(i.name);i.onmidimessage=e=>{const[s,m,v]=e.data;if((s&240)==144&&v)note(m,false)}});cmsg(n.length?'Connecté : '+n.join(', '):'MIDI autorisé, mais aucun piano détecté. Branche-le et allume-le.');if(n.length)$('#connect').textContent='Piano connecté'};a.onstatechange=bind;bind()}catch{cmsg('Le MIDI n’est pas disponible ici, ou l’accès a été refusé. Autorise-le dans Chrome ou Edge, ou utilise le micro.')}};
 
 // ───────── Progression (navigateur, puis compte si disponible) ─────────
 let P={done:{},ex:{},weak:{}};const PK='solfege-piano-1';
