@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { audio, click, later, play, stop } from '../audio/player'
+import { audio, click, later, stop } from '../audio/player'
 import { RHYTHM_PATTERNS, rhythmNotes } from '../exercises/definitions'
 import { pick } from '../exercises/random'
 import { describeTaps, gradeTaps } from '../exercises/rhythm'
 import { parseScore } from '../music/notation'
 import { saveTempo, savedTempo } from '../state/levels'
 import { recordAnswer } from '../state/progress'
+import { ListenButton } from './ListenButton'
 import { Staff } from './Staff'
 
 const INSTRUCTIONS = 'Quatre clics, puis à toi. Frappe la zone ci-dessous ou la barre d’espace.'
@@ -72,22 +73,21 @@ export function Rhythm({ level }: { level: number }) {
       <figure>
         <div className="scroll two">
           {measures.map((measure, i) => (
-            <Staff key={i} notes={measure} time={i ? undefined : '4/4'} />
+            <Staff key={i} notes={measure} time={i ? undefined : '4/4'} playedWithin={{ source: score, from: i * 4 }} />
           ))}
         </div>
       </figure>
       <div className="row">
         <button type="button" className="btn main" onClick={start}>Démarrer</button>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            cancel()
-            play(score, tempo, false)
+        <ListenButton
+          source={score}
+          tempo={tempo}
+          showKeys={false}
+          label="Écouter le modèle"
+          onPlay={() => {
+            take.current = null
           }}
-        >
-          Écouter le modèle
-        </button>
+        />
         <button
           type="button"
           className="btn"

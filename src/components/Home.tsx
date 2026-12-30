@@ -1,8 +1,11 @@
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, type CSSProperties } from 'react'
 import { lessons, units } from '../lessons'
+import type { Lesson as LessonData } from '../lessons/types'
 import { frenchName, identifyChord, spellKey } from '../music/theory'
 import { MIDDLE_C, resetPlayed, usePlayed } from '../state/keyboard'
 import { isDone, useProgress } from '../state/progress'
+import { Icon } from './Icon'
+import { ProgressMelody } from './ProgressMelody'
 import { Staff } from './Staff'
 
 const chord = (midis: number[]) => (midis.length ? `${midis.map(spellKey).join('+')}:1` : 'r:1')
@@ -25,6 +28,17 @@ function LiveStaff() {
   )
 }
 
+function UnitCount({ lessons: list }: { lessons: LessonData[] }) {
+  const progress = useProgress()
+  const count = list.filter((lesson) => isDone(progress, lesson.id)).length
+  return (
+    <p className={count === list.length ? 'count full' : 'count'}>
+      <i style={{ '--part': count / list.length } as CSSProperties} />
+      {count} sur {list.length}
+    </p>
+  )
+}
+
 export function Home() {
   const progress = useProgress()
   const done = lessons.filter((lesson) => isDone(progress, lesson.id)).length
@@ -43,9 +57,11 @@ export function Home() {
             </p>
             <a className="btn" href={`#${next?.id ?? 'exercices'}`}>
               {next ? `${done ? 'Continuer' : 'Commencer'} : ${next.title}` : 'Tout est acquis : s’exercer'}
+              <Icon name="arrow" />
             </a>
           </div>
           <LiveStaff />
+          <ProgressMelody />
         </div>
       </section>
       <div className="wrap">
@@ -54,15 +70,18 @@ export function Home() {
             <div>
               <h2>{unit.title}</h2>
               <p>{unit.description}</p>
+              <UnitCount lessons={unit.lessons} />
             </div>
             <ul>
               {unit.lessons.map(({ id, title }) => {
                 const acquired = isDone(progress, id)
                 return (
-                  <li key={id}>
+                  <li key={id} className={id === next?.id ? 'next' : undefined}>
                     <a href={`#${id}`}>
                       <span className={acquired ? 'dot f' : 'dot'} role="img" aria-label={acquired ? 'Acquise' : 'À faire'} />
-                      {title}
+                      <span>{title}</span>
+                      {id === next?.id && <em>À suivre</em>}
+                      <Icon name="arrow" />
                     </a>
                   </li>
                 )

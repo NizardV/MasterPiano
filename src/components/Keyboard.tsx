@@ -76,7 +76,9 @@ export function Keyboard({ hidden }: { hidden: boolean }) {
   return (
     <section id="dock" aria-label="Clavier" hidden={hidden}>
       <div className="row">
-        <span id="status" aria-live="polite">{status}</span>
+        <span id="status" aria-live="polite">
+          <b key={status}>{status}</b>
+        </span>
         <span>
           <button type="button" aria-pressed={showNames} onClick={() => setShowNames(!showNames)}>
             {showNames ? 'Noms des notes' : 'Afficher les noms'}
@@ -93,6 +95,12 @@ export function Keyboard({ hidden }: { hidden: boolean }) {
           onPointerDown={(event) => {
             const key = (event.target as Element).closest<HTMLElement>('[data-midi]')
             if (key) pressNote(Number(key.dataset.midi))
+          }}
+          // Glisser à la souris joue un glissando ; au doigt, le geste fait défiler le clavier.
+          onPointerOver={(event) => {
+            if (event.pointerType !== 'mouse' || event.buttons !== 1) return
+            const key = (event.target as Element).closest<HTMLElement>('[data-midi]')
+            if (key && !key.contains(event.relatedTarget as Node | null)) pressNote(Number(key.dataset.midi))
           }}
           onContextMenu={(event) => event.preventDefault()}
         >

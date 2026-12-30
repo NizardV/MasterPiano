@@ -93,7 +93,7 @@ test('la progression de la première version est conservée', async ({ page }) =
   await page.goto('/#exercices')
   await expect(page.getByText('75 % de réussite sur 4 réponses')).toBeVisible()
   await page.goto('/#ex-lecture')
-  await expect(page.getByLabel('Niveau')).toHaveValue('1')
+  await expect(page.getByRole('radio', { name: 'Clé de fa' })).toBeChecked()
   await page.goto('/#ex-rythme')
   await expect(page.getByLabel('Tempo')).toHaveValue('84')
   await page.goto('/#outils')
@@ -170,4 +170,26 @@ test('les outils allument la gamme choisie', async ({ page }) => {
   await expect(page.locator('.beats .on')).toHaveCount(1)
   await page.goto('/#exercices')
   await expect(page.locator('#kb .lit')).toHaveCount(0)
+})
+
+test('la portée suit l’exemple écouté, et un second appui l’arrête', async ({ page }) => {
+  await page.goto(`/#${lessons[0].id}`)
+  const figure = page.locator('figure').first()
+  await figure.getByRole('button', { name: 'Écouter' }).click()
+  await expect(figure.locator('.note.on')).toHaveCount(1)
+  await figure.getByRole('button', { name: 'Arrêter' }).click()
+  await expect(figure.locator('.note.on')).toHaveCount(0)
+  await expect(figure.getByRole('button', { name: 'Écouter' })).toBeVisible()
+})
+
+test('glisser la souris sur le clavier joue plusieurs notes', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'au doigt, glisser fait défiler le clavier')
+  await page.goto('/')
+  const box = (await key(page, 60).boundingBox())!
+  const y = box.y + box.height - 10
+  await page.mouse.move(box.x + 5, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 2.5, y, { steps: 8 })
+  await page.mouse.up()
+  await expect(page.locator('.paper')).toContainText('Do · Ré · Mi')
 })

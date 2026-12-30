@@ -17,7 +17,7 @@ export function pressNote(midi: number, withSound = true) {
   listeners.forEach((listener) => listener(midi))
 }
 
-const connection = createStore({ label: 'Mon piano', message: '', micActive: false })
+const connection = createStore({ label: 'Mon piano', message: '', micActive: false, connected: false })
 export const useConnection = connection.use
 const update = (change: Partial<ReturnType<typeof connection.get>>) => connection.set({ ...connection.get(), ...change })
 
@@ -27,7 +27,7 @@ export async function toggleMic() {
   if (stream) {
     stream.getTracks().forEach((track) => track.stop())
     stream = null
-    update({ micActive: false, label: 'Mon piano', message: 'Micro coupé.' })
+    update({ micActive: false, connected: false, label: 'Mon piano', message: 'Micro coupé.' })
     return
   }
   try {
@@ -37,6 +37,7 @@ export async function toggleMic() {
     })
     update({
       micActive: true,
+      connected: true,
       label: 'Micro actif',
       message: 'Micro actif. Joue une note : elle doit s’allumer sur le clavier.',
     })
@@ -105,7 +106,7 @@ export async function connectMidi() {
       })
       update(
         names.length
-          ? { label: 'Piano connecté', message: `Connecté : ${names.join(', ')}` }
+          ? { connected: true, label: 'Piano connecté', message: `Connecté : ${names.join(', ')}` }
           : { message: 'MIDI autorisé, mais aucun piano détecté. Branche-le et allume-le.' },
       )
     }

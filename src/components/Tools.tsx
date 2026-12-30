@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { later, play, stop } from '../audio/player'
+import { later, stop } from '../audio/player'
 import { parseScore, stack } from '../music/notation'
 import {
   CHORDS,
@@ -19,6 +19,7 @@ import {
 import { light } from '../state/keyboard'
 import { TOOL_ROOTS, loadTools, saveTools, type ToolSettings, type ToolShape } from '../state/tools'
 import { CircleOfFifths } from './CircleOfFifths'
+import { ListenButton } from './ListenButton'
 import { Metronome } from './Metronome'
 import { Staff } from './Staff'
 
@@ -70,8 +71,7 @@ export function Tools() {
     return stop
   }, [notes, fingers])
 
-  const listen = () => {
-    play(score, 120)
+  const relight = () => {
     later(() => light(notes.map(toMidi), fingers), parseScore(score)[0].end * 500 + 500)
   }
 
@@ -101,7 +101,7 @@ export function Tools() {
         <figure>
           <div className="scroll"><Staff notes={score} /></div>
           <figcaption>
-            <button type="button" className="btn" onClick={listen}>Écouter</button>
+            <ListenButton source={score} tempo={120} onPlay={relight} />
             <span><strong>{name}</strong> : {notes.map(frenchName).join(' ')}</span>
           </figcaption>
         </figure>
