@@ -1,18 +1,17 @@
-<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MasterPiano</title>
-<meta name="claude:search" content="Application en français pour apprendre la théorie musicale au piano : parcours de leçons illustrées, exercices corrigés, explorateur de gammes et d'accords, cycle des quintes et métronome. Un clavier jouable reste en bas de l'écran, sous une page rouge feutre et blanche. Cours de solfège, music theory course, piano trainer, ear training.">
-<link rel="stylesheet" href="style.css"></head><body>
-<header><b>MasterPiano</b><nav aria-label="Sections"><a href="#parcours">Parcours</a><a href="#exercices">Exercices</a><a href="#outils">Outils</a></nav><button id="connect">Mon piano</button></header>
-<main id="app" tabindex="-1"></main>
-<section id="dock" aria-label="Clavier"><div class="row"><span id="status" aria-live="polite">Point rouge : do central</span><span><button id="names" aria-pressed="true">Noms des notes</button><button id="fold" aria-expanded="true">Replier</button></span></div><div id="keys"><div id="kb"></div></div></section>
-<dialog id="dlg" aria-labelledby="dlgt"><h2 id="dlgt">Jouer avec ton piano</h2>
-<p><strong>Piano acoustique ou numérique : micro.</strong> L'application reconnaît une note à la fois. Pour un accord, joue ses notes l'une après l'autre.</p>
-<div class="row"><button class="btn main" id="mic">Activer le micro</button></div><br>
-<p><strong>Piano numérique : câble USB (MIDI).</strong> C'est plus précis, et les accords sont reconnus. Cela fonctionne dans Chrome ou Edge.</p>
-<div class="row"><button class="btn" id="midi">Connecter en MIDI</button></div>
-<p class="msg" id="cmsg" aria-live="polite"></p>
-<p>Sans piano, clique sur les touches ou utilise le clavier de l'ordinateur : Q S D F G H J K pour les blanches, Z E T Y U pour les noires (disposition AZERTY).</p>
-<button class="btn" id="close">Fermer</button></dialog>
-<script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MasterPiano</title>
+    <meta
+      name="description"
+      content="Apprendre la théorie musicale au piano : leçons illustrées, exercices corrigés, clavier jouable, gammes, accords et métronome."
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>MasterPiano a besoin de JavaScript pour fonctionner.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

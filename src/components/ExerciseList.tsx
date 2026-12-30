@@ -1,0 +1,30 @@
+import { EXERCISE_LIST } from '../exercises/definitions'
+import { useProgress } from '../state/progress'
+
+export function ExerciseList() {
+  const { ex } = useProgress()
+  return (
+    <div className="wrap">
+      <h1>Exercices</h1>
+      <p className="spaced">
+        Chaque série compte dix questions, cinq pour les gammes. Ce que tu rates revient plus souvent.
+      </p>
+      <div className="exs">
+        {EXERCISE_LIST.map(({ id, title, description }) => {
+          const score = ex[id]
+          return (
+            <a key={id} href={`#ex-${id}`}>
+              <h3>{title}</h3>
+              <p>{description}</p>
+              <b>
+                {score
+                  ? `${Math.round((100 * score.ok) / score.n)} % de réussite sur ${score.n} réponse${score.n > 1 ? 's' : ''}`
+                  : 'Pas encore essayé'}
+              </b>
+            </a>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
