@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const url = 'http://localhost:4174'
+// Sous Windows, chercher « localhost » prend parfois plusieurs secondes.
+const url = 'http://127.0.0.1:4174'
 
 export default defineConfig({
   testDir: 'e2e',
@@ -13,5 +14,14 @@ export default defineConfig({
     { name: 'ordinateur', use: devices['Desktop Chrome'] },
     { name: 'téléphone', use: devices['Pixel 7'] },
   ],
-  webServer: { command: 'npm run preview', url, reuseExistingServer: false },
+  webServer: [
+    { command: 'npm run preview', url, reuseExistingServer: false },
+    {
+      command: 'dotnet run --project api/MasterPiano.Api',
+      url: 'http://127.0.0.1:5288/api/health',
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: { Limits__CodesPerAddress: '10000', Limits__AttemptsPerAddress: '10000', Limits__CodesPerDay: '10000' },
+    },
+  ],
 })

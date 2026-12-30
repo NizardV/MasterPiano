@@ -1,0 +1,9 @@
+[Unit]
+Description=Copie chiffrée des sauvegardes de MasterPiano vers Google Drive
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=debian
+ExecStart=/bin/sh /home/debian/masterpiano/offsite-backup.sh

@@ -5,6 +5,7 @@ const PATHS = {
   plug: 'M3 5h18v14H3zM9 5v8M15 5v8M9 13v6M15 13v6',
   play: 'M8 5l11 7l-11 7z',
   stop: 'M7 7h10v10H7z',
+  person: 'M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8M4 21c0-9 16-9 16 0',
   arrow: 'M5 12h14M13 6l6 6l-6 6',
 }
 export type IconName = keyof typeof PATHS
