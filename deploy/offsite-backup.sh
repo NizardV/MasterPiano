@@ -4,17 +4,14 @@
 set -u
 source="${BACKUP_DIR:-$HOME/masterpiano/backups}"
 remote="${OFFSITE_REMOTE:-gdrive-chiffre:masterpiano}"
-# Les alertes passent par le même salon Discord que celles de Vigil.
-alert_env="${ALERT_ENV_FILE:-$HOME/vigil/vigil.env}"
+# Les alertes passent par les notifications de Vigil, installé sur le même serveur.
+vigil="${VIGIL_DIR:-$HOME/vigil}"
 
 fail() {
   echo "Échec : $1" >&2
-  url="$(grep -E '^DISCORD_WEBHOOK_SYSTEM=' "$alert_env" 2>/dev/null | cut -d= -f2-)"
-  if [ -n "$url" ]; then
-    curl -fsS -m 10 -H 'Content-Type: application/json' \
-      -d "{\"content\":\"⚠️ MasterPiano, copie des sauvegardes hors du VPS : $1\",\"allowed_mentions\":{\"parse\":[]}}" \
-      "$url" > /dev/null || echo "L'alerte n'est pas partie non plus." >&2
-  fi
+  (cd "$vigil" && docker compose --env-file vigil.env exec -T web \
+    python manage.py send_notification "MasterPiano : copie des sauvegardes en échec" "$1" < /dev/null) ||
+    echo "L'alerte n'est pas partie non plus." >&2
   exit 1
 }
 
