@@ -89,6 +89,7 @@ export function Home() {
             </ul>
           </section>
         ))}
+        <footer>Projet personnel gratuit, sans lien avec l’application MasterPiano.</footer>
       </div>
     </>
   )
